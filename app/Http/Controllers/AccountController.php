@@ -136,8 +136,14 @@ class AccountController extends Controller
 
     public function bookings(Request $r)
     {
+        $tab = in_array($r->query('tab'), ['berjalan', 'riwayat'], true) ? $r->query('tab') : 'semua';
+
         return view('account.bookings', [
-            'bookings' => Booking::with('service')->where('user_id', $r->user()->id)->latest()->paginate(8),
+            'tab' => $tab,
+            'bookings' => Booking::with('service')->where('user_id', $r->user()->id)
+                ->when($tab === 'berjalan', fn ($q) => $q->whereIn('status', Booking::ACTIVE))
+                ->when($tab === 'riwayat', fn ($q) => $q->whereNotIn('status', Booking::ACTIVE))
+                ->latest()->paginate(8)->withQueryString(),
         ]);
     }
 

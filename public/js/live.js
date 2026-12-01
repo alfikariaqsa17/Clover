@@ -1,8 +1,7 @@
-/* Pembaruan otomatis tanpa refresh (polling ringan).
- * - Admin  : badge menu, toast untuk pesanan/booking/retur/refund/pertanyaan baru, dan dashboard/daftar ikut diperbarui.
- * - Pelanggan: badge notifikasi, toast notifikasi baru, dan halaman pesanan/booking/notifikasi ikut diperbarui.
- * Hanya area bertanda [data-live] yang diganti. Area TIDAK diganti bila pengguna sedang mengisi form di dalamnya,
- * sedang fokus di dalamnya, atau ada <details> yang terbuka, sehingga ketikan tidak pernah hilang. */
+/* Pemberitahuan ringan (polling) — halaman TIDAK pernah dimuat ulang atau diganti isinya secara otomatis.
+ * - Admin     : angka (badge) di menu dan pemberitahuan kecil untuk pesanan/booking/retur/refund/pertanyaan baru.
+ * - Pelanggan : angka notifikasi dan pemberitahuan kecil untuk notifikasi baru.
+ * Isi halaman (daftar, dashboard, detail) baru berubah saat pengguna sendiri membuka/menyegarkan halaman. */
 (function () {
   'use strict';
 
@@ -172,8 +171,7 @@
     prevProofs = proofs;
     since = d.max || since;
     applyAdminBadges(d.badges);
-    if (d.sig !== prevSig) { prevSig = d.sig; needRefresh = true; }
-    maybeRefresh();
+    prevSig = d.sig;
   }
 
   function handleUser(d) {
@@ -184,8 +182,7 @@
     }
     (d.new || []).forEach(function (n) { notify(n.title, n.body, n.url); });
     since = Math.max(since || 0, d.max || 0);
-    if (d.sig !== prevSig) { prevSig = d.sig; needRefresh = true; }
-    maybeRefresh();
+    prevSig = d.sig;
   }
 
   /* ---------- polling ---------- */

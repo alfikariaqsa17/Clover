@@ -22,7 +22,7 @@
   td, th { padding: 9px 0; border-bottom: 1px solid #e8eee4; text-align: left; }
   td:last-child, th:last-child { text-align: right; white-space: nowrap; }
   tr.total td { border-top: 2px solid #1c4630; border-bottom: 0; font-weight: bold; font-size: 16px; padding-top: 14px; }
-  .stamp { display: inline-block; border: 2px solid #2c7a4b; color: #2c7a4b; padding: 4px 14px; border-radius: 8px; font-weight: bold; letter-spacing: 2px; transform: rotate(-4deg); margin-top: 18px; }
+  .stamp { display: inline-block; border: 2px solid #2c7a4b; color: #2c7a4b; padding: 4px 14px; border-radius: 8px; font-weight: bold; letter-spacing: 2px; margin-top: 18px; }
   .stamp.refunded { border-color: #8a2f28; color: #8a2f28; }
   .foot { margin-top: 24px; font-size: 12px; color: #7a8a80; line-height: 1.6; }
   .actions { max-width: 720px; margin: 16px auto 0; display: flex; gap: 10px; padding: 0 12px; }

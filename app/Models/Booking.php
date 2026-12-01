@@ -78,9 +78,35 @@ class Booking extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Riwayat untuk pelanggan: sama dengan timeline(), tetapi pelaku ditulis "Anda" / "Tim Clover". */
+    public function customerTimeline(): array
+    {
+        return array_map(function (array $e) {
+            $e['who'] = str_starts_with($e['who'], 'Pelanggan') ? 'Anda' : (str_starts_with($e['who'], 'Admin') ? 'Tim Clover' : 'Sistem');
+
+            return $e;
+        }, $this->timeline());
+    }
+
     public function logs()
     {
         return $this->hasMany(BookingLog::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /** Catatan log milik pemesanan ini; kosong (bukan error) bila tabel log belum ada / tidak bisa dibuat. */
+    private function safeLogs()
+    {
+        try {
+            if ($this->relationLoaded('logs')) {
+                return $this->logs;
+            }
+
+            return BookingLog::ensureTable() ? $this->logs()->get() : collect();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
     }
 
     /**
@@ -92,7 +118,7 @@ class Booking extends Model
     public function timeline(): array
     {
         $rows = [];
-        $logs = $this->relationLoaded('logs') ? $this->logs : $this->logs()->get();
+        $logs = $this->safeLogs();
         foreach ($logs as $l) {
             $detail = $l->detail;
             if ($l->action === 'status' && $l->from_status && $l->to_status) {

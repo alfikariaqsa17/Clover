@@ -80,11 +80,32 @@ class XlsxExport
     }
 
     /**
-     * format: html (tampil di browser, default) | htmlfile (unduh .html) | xlsx | csv
+     * format: html (tampil di browser, default) | pdf (PDF asli, otomatis menyesuaikan perangkat)
+     *         | htmlfile (unduh .html) | xlsx | csv
+     *
+     * Opsi PDF (query string): ?orientasi=auto|portrait|landscape  ?perangkat=hp|tablet|desktop  ?layar=<lebar px>
      */
     public function download(string $baseName, ?string $format = null): mixed
     {
-        $format = in_array($format, ['html', 'htmlfile', 'xlsx', 'csv'], true) ? $format : 'html';
+        $format = in_array($format, ['html', 'htmlfile', 'xlsx', 'csv', 'pdf'], true) ? $format : 'html';
+
+        if ($format === 'pdf') {
+            try {
+                [$orient, $device] = $this->pdfOptions();
+                $bin = $this->pdfBuilder()->render($orient, $device);
+
+                return response($bin, 200, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'attachment; filename="' . $baseName . '.pdf"',
+                    'Content-Length' => (string) strlen($bin),
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate',
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+                // PDF gagal dibuat -> tetap tampilkan laporan HTML agar ekspor tidak pernah buntu.
+                $format = 'html';
+            }
+        }
 
         if ($format === 'html') {
             return response($this->html(true), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store']);
@@ -112,6 +133,22 @@ class XlsxExport
     /* ------------------------------------------------------------------ */
     /*  Laporan HTML (bisa dibuka di semua browser, dicetak, atau di-PDF)   */
     /* ------------------------------------------------------------------ */
+
+    private function pdfBuilder(): PdfExport
+    {
+        return new PdfExport($this->title, $this->meta, $this->summary, $this->columns, $this->data, $this->totals);
+    }
+
+    /** @return array{0:string,1:string} [orientasi, perangkat] dari permintaan saat ini */
+    private function pdfOptions(): array
+    {
+        $req = request();
+        $orient = strtolower((string) $req->query('orientasi', 'auto'));
+        $orient = in_array($orient, ['auto', 'portrait', 'landscape'], true) ? $orient : 'auto';
+        $device = PdfExport::detectDevice($req->query('perangkat'), $req->query('layar'), $req->userAgent());
+
+        return [$orient, $device];
+    }
 
     private function html(bool $toolbar): string
     {
@@ -185,12 +222,18 @@ class XlsxExport
             $req = request();
             $link = fn (string $f) => $e($req->fullUrlWithQuery(['format' => $f]));
             $bar = '<div class="bar no-print"><div class="bar-in">'
-                . '<button type="button" class="b primary" onclick="window.print()">🖨 Cetak / Simpan PDF</button>'
+                . '<a class="b primary" id="pdfBtn" href="' . $link('pdf') . '">⬇ Unduh PDF</a>'
+                . '<select class="b" id="pdfOri" aria-label="Orientasi PDF"><option value="auto">Orientasi: otomatis</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>'
+                . '<button type="button" class="b" onclick="window.print()">🖨 Cetak</button>'
                 . '<a class="b" href="' . $link('xlsx') . '">⬇ Excel (.xlsx)</a>'
                 . '<a class="b" href="' . $link('csv') . '">⬇ CSV</a>'
                 . '<a class="b" href="' . $link('htmlfile') . '">⬇ Simpan file .html</a>'
-                . '<span class="hint">Tip: pada jendela cetak pilih “Simpan sebagai PDF”.</span>'
-                . '</div></div>';
+                . '<span class="hint">PDF dibuat otomatis sesuai perangkat &amp; isi laporan (A4).</span>'
+                . '</div></div>'
+                . '<script>(function(){var b=document.getElementById("pdfBtn"),o=document.getElementById("pdfOri");if(!b)return;'
+                . 'b.addEventListener("click",function(){try{var u=new URL(b.href,location.href);'
+                . 'u.searchParams.set("layar",String(Math.round(Math.min(screen.width||99999,window.innerWidth||99999))));'
+                . 'u.searchParams.set("orientasi",o?o.value:"auto");b.href=u.toString();}catch(e){}});})();</script>';
         }
 
         $css = <<<'CSS'
@@ -204,7 +247,7 @@ body{margin:0;background:#eef2ea;color:#14251a;font:14px/1.5 "Segoe UI",system-u
 .hint{margin-left:auto;font-size:12px;color:#5b6a60}
 .sheet{max-width:1180px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(20,37,26,.14)}
 .hero{display:flex;align-items:center;gap:22px;padding:26px 34px;background:linear-gradient(120deg,#1c4630,#285c40);color:#fff}
-.hero img{width:92px;height:92px;border-radius:20px;flex:none}
+.hero img{display:block;width:92px;height:92px;border-radius:20px;flex:none;object-fit:contain;transform:none;image-orientation:from-image}
 .brand{font:700 30px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.04em}
 .tag{font-size:11px;font-weight:700;letter-spacing:.2em;color:#a3bba0;margin-top:2px}
 .title{font-size:20px;font-weight:700;color:#9adba0;margin-top:10px}
@@ -225,9 +268,17 @@ tfoot td{background:#dfe9dc;color:#1c4630;font-weight:700;border-top:2px solid #
 .empty{text-align:center;color:#5b6a60;font-style:italic;padding:22px}
 .foot{padding:16px 34px;background:#f3f8f0;border-top:1px solid #d5dfd1;color:#5b6a60;font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media(max-width:640px){.hero{padding:20px;gap:14px}.hero img{width:64px;height:64px}.brand{font-size:24px}.content{padding:20px}.foot{padding:14px 20px}.hint{display:none}}
-@page{size:A4 landscape;margin:10mm}
-@media print{body{background:#fff}.no-print{display:none!important}.sheet{margin:0;box-shadow:none;border-radius:0;max-width:none}.wrap{overflow:visible}th,td{padding:6px 8px;font-size:11px;white-space:normal}tr{page-break-inside:avoid}thead{display:table-header-group}tfoot{display:table-row-group}}
+@page{size:A4 %%ORIENT%%;margin:10mm}
+@media print{.hero img{width:92px!important;height:92px!important;transform:none!important}body{background:#fff}.no-print{display:none!important}.sheet{margin:0;box-shadow:none;border-radius:0;max-width:none}.wrap{overflow:visible}th,td{padding:6px 8px;font-size:11px;white-space:normal}tr{page-break-inside:avoid}thead{display:table-header-group}tfoot{display:table-row-group}}
 CSS;
+
+        try {
+            [$po, $pd] = $this->pdfOptions();
+            $orientCss = $this->pdfBuilder()->plan($po, $pd)['orientation'];
+        } catch (\Throwable) {
+            $orientCss = 'landscape';
+        }
+        $css = str_replace('%%ORIENT%%', $orientCss, $css);
 
         return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>' . $e($this->title ?: 'Laporan') . ' — Clover</title>'

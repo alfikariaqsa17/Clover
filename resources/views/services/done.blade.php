@@ -23,6 +23,19 @@
         @if($booking->status === 'Dibatalkan')
             <div class="alert bad" style="margin-top:16px"><x-icon name="alert" /><span>Pemesanan ini dibatalkan.@if($booking->cancel_reason) Alasan: {{ $booking->cancel_reason }}@endif</span></div>
         @endif
+        @php $history = $booking->customerTimeline(); @endphp
+        @if(count($history) > 0)
+            <details class="panel" style="margin-top:20px" open>
+                <summary style="cursor:pointer;font-weight:600">Riwayat pemesanan ({{ count($history) }})</summary>
+                <ol class="tl-user">
+                    @foreach($history as $e)
+                        <li><b>{{ $e['title'] }}</b> <small class="muted">· {{ $e['at']->translatedFormat('j M Y, H:i') }}</small>
+                            @if($e['detail'])<br><small>{{ $e['detail'] }}</small>@endif
+                            <br><small class="muted">oleh {{ $e['who'] }}</small></li>
+                    @endforeach
+                </ol>
+            </details>
+        @endif
         @if($blockedNow)
             <div class="alert warn" style="margin-top:16px"><x-icon name="alert" /><span>Tanggal kunjungan ini kini libur / tidak tersedia. Mohon jadwalkan ulang ke tanggal lain.</span></div>
         @endif

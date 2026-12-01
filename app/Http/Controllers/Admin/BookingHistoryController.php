@@ -41,7 +41,7 @@ class BookingHistoryController extends Controller
 
     public function index(Request $r)
     {
-        BookingLog::ensureTable();
+        $logReady = BookingLog::ensureTable();
         $tab = $r->query('tab') === 'log' ? 'log' : 'booking';
         $services = Service::orderBy('name')->get(['id', 'name']);
 
@@ -50,6 +50,11 @@ class BookingHistoryController extends Controller
             $to = $this->day($r->query('sampai'));
             $q = trim((string) $r->query('q', ''));
             $action = (string) $r->query('aksi', '');
+            if (! $logReady) {   // tabel log tidak bisa dibuat (hak akses database): tampilkan kosong, bukan error
+                $logs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20, 1, ['path' => $r->url()]);
+
+                return view('admin.booking-history.index', ['tab' => 'log', 'logs' => $logs, 'services' => $services, 'actions' => BookingLog::ACTIONS, 'action' => '', 'statuses' => Booking::STATUSES]);
+            }
             $logs = BookingLog::query()
                 ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('booking_code', 'like', '%' . $q . '%')->orWhere('customer_name', 'like', '%' . $q . '%')))
                 ->when(array_key_exists($action, BookingLog::ACTIONS), fn ($x) => $x->where('action', $action))
@@ -68,7 +73,7 @@ class BookingHistoryController extends Controller
             'rescheduled' => (clone $this->base($r))->where('reschedule_count', '>', 0)->count(),
         ];
 
-        $list = $this->base($r)->with(['service', 'logs'])
+        $list = $this->base($r)->with($logReady ? ['service', 'logs'] : ['service'])
             ->when(in_array($status, Booking::STATUSES, true), fn ($x) => $x->where('status', $status));
 
         if ($r->query('ekspor')) {
