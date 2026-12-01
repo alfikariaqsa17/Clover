@@ -9,6 +9,48 @@ class Coupon extends Model
     protected $guarded = [];
     protected $casts = ['is_active' => 'boolean', 'starts_at' => 'datetime', 'expires_at' => 'datetime'];
 
+    protected static function booted(): void
+    {
+        // Kupon baru (atau kupon lama yang diaktifkan lagi) langsung diumumkan ke semua pelanggan.
+        static::created(fn (self $c) => $c->announce());
+        static::updated(function (self $c) {
+            if ($c->wasChanged('is_active') && $c->is_active) {
+                $c->announce();
+            }
+        });
+    }
+
+    /** Kirim notifikasi ke semua pelanggan yang belum memakai kupon ini (muncul sebagai badge + toast tanpa refresh). */
+    public function announce(): void
+    {
+        if (! $this->is_active || ($this->expires_at && $this->expires_at->isPast())
+            || ($this->usage_limit !== null && $this->used_count >= $this->usage_limit)) {
+            return;
+        }
+
+        $offer = $this->type === 'percent'
+            ? 'Diskon ' . $this->value . '%'
+            : 'Potongan Rp' . number_format($this->value, 0, ',', '.');
+        $extra = [];
+        if ($this->min_subtotal) {
+            $extra[] = 'min. belanja Rp' . number_format($this->min_subtotal, 0, ',', '.');
+        }
+        if ($this->starts_at && $this->starts_at->isFuture()) {
+            $extra[] = 'mulai ' . $this->starts_at->format('d/m/Y');
+        }
+        if ($this->expires_at) {
+            $extra[] = 'berlaku s.d. ' . $this->expires_at->format('d/m/Y');
+        }
+        $body = $offer . ($extra ? ' (' . implode(', ', $extra) . ')' : '') . '. Pakai di halaman checkout.';
+
+        $ids = User::where('role', '!=', 'admin')
+            ->where('account_status', 'approved')
+            ->whereDoesntHave('couponUsages', fn ($q) => $q->where('coupon_id', $this->id))
+            ->pluck('id');
+
+        \App\Support\Notify::toMany($ids, 'promo', 'Kupon baru: ' . $this->code, $body, route('checkout'));
+    }
+
     public function usages()
     {
         return $this->hasMany(CouponUsage::class);

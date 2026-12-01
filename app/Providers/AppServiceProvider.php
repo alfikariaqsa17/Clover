@@ -55,11 +55,23 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function ($view) {
             $lines = Cart::lines();
+            $announcement = Banner::live('announcement')->first();
+            // Pengumuman yang menyebut kode kupon yang sudah Anda pakai ikut disembunyikan.
+            if ($announcement && auth()->check()) {
+                $text = strtoupper($announcement->title . ' ' . $announcement->text . ' ' . $announcement->link_url);
+                $used = \App\Models\Coupon::whereHas('usages', fn ($u) => $u->where('user_id', auth()->id()))->pluck('code');
+                foreach ($used as $code) {
+                    if (preg_match('/\\b' . preg_quote(strtoupper($code), '/') . '\\b/', $text)) {
+                        $announcement = null;
+                        break;
+                    }
+                }
+            }
             $view->with([
                 'cartLines' => $lines,
                 'cartCount' => array_sum(array_column($lines, 'qty')),
                 'cartTotal' => array_sum(array_column($lines, 'subtotal')),
-                'announcement' => Banner::live('announcement')->first(),
+                'announcement' => $announcement,
                 'navCategories' => Category::active()->take(8)->get(),
                 'unreadCount' => auth()->check()
                     ? UserNotification::where('user_id', auth()->id())->whereNull('read_at')->count()

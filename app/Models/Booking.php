@@ -78,6 +78,47 @@ class Booking extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function logs()
+    {
+        return $this->hasMany(BookingLog::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * Garis waktu riwayat untuk admin. Memakai catatan log bila ada; pemesanan lama yang belum punya log
+     * dilengkapi dari kolom yang sudah tersimpan (dibuat, jadwal ulang, batal).
+     *
+     * @return array<int, array{at:\Illuminate\Support\Carbon, title:string, detail:?string, who:string}>
+     */
+    public function timeline(): array
+    {
+        $rows = [];
+        $logs = $this->relationLoaded('logs') ? $this->logs : $this->logs()->get();
+        foreach ($logs as $l) {
+            $detail = $l->detail;
+            if ($l->action === 'status' && $l->from_status && $l->to_status) {
+                $detail = $l->from_status . ' → ' . $l->to_status . ($detail ? ' · ' . $detail : '');
+            }
+            $rows[] = ['at' => $l->created_at, 'title' => $l->action_label, 'detail' => $detail, 'who' => $l->actor_label];
+        }
+
+        if (! $logs->contains('action', 'dibuat')) {
+            $rows[] = ['at' => $this->created_at, 'title' => 'Pemesanan dibuat', 'detail' => $this->service_name . ' · ' . $this->date->format('d-m-Y') . ' ' . $this->time, 'who' => 'Pelanggan (' . $this->name . ')'];
+        }
+        if ($logs->isEmpty()) {
+            if ($this->rescheduled_at) {
+                $rows[] = ['at' => $this->rescheduled_at, 'title' => 'Jadwal diubah', 'detail' => 'Dari ' . $this->previous_date?->format('d-m-Y') . ' ' . $this->previous_time . ' (total ' . (int) $this->reschedule_count . 'x)', 'who' => 'Pelanggan'];
+            }
+            if ($this->cancelled_at) {
+                $rows[] = ['at' => $this->cancelled_at, 'title' => 'Dibatalkan', 'detail' => $this->cancel_reason, 'who' => $this->cancel_reason === 'Dibatalkan oleh admin' ? 'Admin' : 'Pelanggan'];
+            } elseif (in_array($this->status, ['Dikonfirmasi', 'Selesai'], true) && $this->updated_at->gt($this->created_at)) {
+                $rows[] = ['at' => $this->updated_at, 'title' => 'Status diubah', 'detail' => 'Menjadi ' . $this->status, 'who' => 'Admin'];
+            }
+        }
+        usort($rows, fn ($a, $b) => $a['at'] <=> $b['at']);
+
+        return $rows;
+    }
+
     public function service()
     {
         return $this->belongsTo(Service::class);

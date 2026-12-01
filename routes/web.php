@@ -173,6 +173,7 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->name('admin.')->
     Route::post('orders/{order}/payment', [Admin\OrderController::class, 'confirmPayment'])->name('orders.payment');
     Route::put('orders/{order}/shipment', [Admin\OrderController::class, 'shipment'])->name('orders.shipment');
 
+    Route::get('riwayat-jasa', [Admin\BookingHistoryController::class, 'index'])->name('booking-history.index');
     Route::get('bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
     Route::patch('bookings/{booking}', [Admin\BookingController::class, 'status'])->name('bookings.status');
     Route::delete('bookings/{booking}', [Admin\BookingController::class, 'destroy'])->name('bookings.destroy');

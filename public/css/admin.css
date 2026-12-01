@@ -46,3 +46,43 @@ td.acts > form:last-child { margin-right: 0; }
   .aside { position: fixed; left: 0; top: 0; width: 280px; z-index: 110; transform: translateX(-105%); transition: transform .4s var(--ease); } .aside.open { transform: none; box-shadow: var(--shadow-lg); }
   .aburger { display: inline-grid; } .amain { padding: 18px 16px 70px; } .two { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   PERBAIKAN TAMPILAN HP (admin) — hanya aktif di layar kecil, desktop tidak berubah
+   ========================================================================== */
+@media (max-width: 860px) {
+  .agrid[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .agrid > *, .cards > * { min-width: 0; }
+  .g-2, .g-3, .g-4 { grid-template-columns: minmax(0, 1fr); }
+  .aside { height: 100vh; }
+  .atop { position: sticky; top: 0; z-index: 50; background: var(--bg); padding: 10px 0; margin-bottom: 12px; }
+  .ah h1 { font-size: 1.55rem; }
+  .box { padding: 18px; }
+  .filters input, .filters select { flex: 1 1 150px; font-size: 16px; }
+  .tbw { -webkit-overflow-scrolling: touch; }
+  .tb th, .tb td { padding: 11px 12px; }
+  .panel { padding: 22px; }
+}
+@supports (height: 100dvh) { @media (max-width: 860px) { .aside { height: 100dvh; } } }
+@media (max-width: 520px) {
+  .amain { padding: 12px 12px 64px; }
+  .cards { gap: 10px; }
+  .kpi { padding: 14px; } .kpi b { font-size: 1.3rem; }
+  .img-grid { grid-template-columns: 1fr; }
+  .gal { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .thumb-lg { width: 110px; }
+  .field input:not([type=checkbox]):not([type=radio]):not([type=file]), .field select, .field textarea { font-size: 16px; }
+  .ah { gap: 10px; } .ah .btn { flex: 1; }
+}
+
+/* ===== Riwayat Jasa ===== */
+.htabs { display: flex; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
+.htabs a { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: .9rem; color: var(--muted); }
+.htabs a.on { background: var(--sage-soft); color: var(--forest); border-color: transparent; }
+details.hist summary { cursor: pointer; font-size: .88rem; font-weight: 600; list-style: none; }
+details.hist summary::-webkit-details-marker { display: none; }
+details.hist summary::before { content: "▸ "; }
+details.hist[open] summary::before { content: "▾ "; }
+.tl { list-style: none; margin: 10px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 12px; }
+.tl li { position: relative; font-size: .88rem; }
+.tl li::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--sage-soft); border: 2px solid var(--forest); }

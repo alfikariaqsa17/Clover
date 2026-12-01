@@ -11,7 +11,7 @@
         <div style="margin-top:20px">
             @forelse($items as $n)
                 <div class="notif {{ $n->read_at ? '' : 'unread' }}" data-key="n{{ $n->id }}">
-                    <span class="ico-wrap"><x-icon :name="['order' => 'receipt', 'booking' => 'tool', 'care' => 'droplet'][$n->type] ?? 'bell'" :size="20" /></span>
+                    <span class="ico-wrap"><x-icon :name="['order' => 'receipt', 'booking' => 'tool', 'care' => 'droplet', 'promo' => 'tag'][$n->type] ?? 'bell'" :size="20" /></span>
                     <div style="flex:1"><b>{{ $n->title }}</b>@if($n->body)<p class="muted" style="margin:2px 0 0">{{ $n->body }}</p>@endif<small class="muted">{{ $n->created_at->diffForHumans() }}</small></div>
                     @if(! $n->read_at || $n->url)<form method="POST" action="{{ route('account.notifications.read', $n) }}">@csrf<button class="btn btn-ghost btn-sm">{{ $n->url ? 'Buka' : 'Tandai dibaca' }}</button></form>@endif
                 </div>

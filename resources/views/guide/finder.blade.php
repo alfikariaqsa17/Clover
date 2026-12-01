@@ -37,7 +37,8 @@
     </form>
 
     @if($results !== null)
-        <div class="section-head" style="margin-top:56px"><div><h2>{{ $results->count() }} rekomendasi untuk Anda</h2><p>Diurutkan dari yang paling sesuai dengan jawaban Anda.</p></div></div>
+        <div class="section-head" id="hasil" style="margin-top:56px"><div><h2>{{ $results->count() }} rekomendasi untuk Anda</h2><p>@if($total > $results->count())Dipilih dari {{ $total }} tanaman yang cocok dengan jawaban Anda.@else Semua {{ $total }} tanaman yang cocok dengan jawaban Anda.@endif</p></div>
+            @if($total > 1)<a class="btn btn-glass btn-sm" href="{{ route('finder', array_filter($input, fn ($x) => $x !== null && $x !== '') + ['v' => $seed + 1]) }}#hasil"><x-icon name="search" :size="16" /> Rekomendasi lain</a>@endif</div>
         @if($results->count())
             <div class="grid g-2">
                 @foreach($results as $pl)

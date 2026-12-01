@@ -18,12 +18,16 @@
 @php
     $groups = [
         'Ringkasan' => [['admin.dashboard', 'chart', 'Dashboard', 'admin.dashboard', null], ['admin.reports', 'receipt', 'Laporan Penjualan', 'admin.reports*', null]],
-        'Transaksi' => [['admin.orders.index', 'package', 'Pesanan', 'admin.orders.*', 'orders'], ['admin.payments.index', 'check-circle', 'Pembayaran QRIS', 'admin.payments.*', 'payments'], ['admin.returns.index', 'package', 'Retur', 'admin.returns.*', 'returns'], ['admin.refunds.index', 'receipt', 'Refund', 'admin.refunds.*', 'refunds'], ['admin.bookings.index', 'tool', 'Booking Jasa', 'admin.bookings.*', 'bookings'], ['admin.blocked-dates.index', 'calendar', 'Libur & Blokir Jadwal', 'admin.blocked-dates.*', null], ['admin.questions.index', 'message', 'Tanya Jawab', 'admin.questions.*', 'questions'], ['admin.reviews.index', 'star', 'Ulasan', 'admin.reviews.*', 'reviews']],
+        'Transaksi' => [['admin.orders.index', 'package', 'Pesanan', 'admin.orders.*', 'orders'], ['admin.payments.index', 'check-circle', 'Pembayaran QRIS', 'admin.payments.*', 'payments'], ['admin.returns.index', 'package', 'Retur', 'admin.returns.*', 'returns'], ['admin.refunds.index', 'receipt', 'Refund', 'admin.refunds.*', 'refunds'], ['admin.bookings.index', 'tool', 'Booking Jasa', 'admin.bookings.*', 'bookings'], ['admin.booking-history.index', 'clock', 'Riwayat Jasa', 'admin.booking-history.*', null], ['admin.blocked-dates.index', 'calendar', 'Libur & Blokir Jadwal', 'admin.blocked-dates.*', null], ['admin.questions.index', 'message', 'Tanya Jawab', 'admin.questions.*', 'questions'], ['admin.reviews.index', 'star', 'Ulasan', 'admin.reviews.*', 'reviews']],
         'Katalog' => [['admin.products.index', 'sprout', 'Produk & Stok', 'admin.products.*', null], ['admin.categories.index', 'grid', 'Kategori', 'admin.categories.*', null], ['admin.plants.index', 'leaf', 'Data Tanaman', 'admin.plants.*', null], ['admin.problems.index', 'lightbulb', 'Panduan Kesehatan', 'admin.problems.*', null]],
         'Layanan & Konten' => [['admin.services.index', 'scissors', 'Layanan Jasa', 'admin.services.*', null], ['admin.articles.index', 'book', 'Artikel Tips', 'admin.articles.*', null], ['admin.article-categories.index', 'tag', 'Kategori Artikel', 'admin.article-categories.*', null], ['admin.certificates.index', 'shield', 'Sertifikat & Legalitas', 'admin.certificates.*', null], ['admin.banners.index', 'image', 'Banner & Promo', 'admin.banners.*', null], ['admin.coupons.index', 'tag', 'Kupon', 'admin.coupons.*', null]],
         'Pengguna' => [['admin.users.index', 'users', 'Pengguna & Persetujuan', 'admin.users.*', 'accounts'], ['admin.messages.index', 'mail', 'Pesan Masuk', 'admin.messages.*', 'messages'], ['admin.subscribers.index', 'mail', 'Subscriber', 'admin.subscribers.*', null]],
         'Sistem' => [['admin.settings', 'settings', 'Pengaturan Situs', 'admin.settings*', null], ['admin.qris.edit', 'image', 'Pengaturan QRIS', 'admin.qris.*', null]],
     ];
+    // Menu yang rutenya belum terdaftar (misal cache rute lama di hosting) dilewati, bukan membuat halaman error.
+    foreach ($groups as $gt => $gi) {
+        $groups[$gt] = array_values(array_filter($gi, fn ($i) => \Illuminate\Support\Facades\Route::has($i[0])));
+    }
 @endphp
 <a class="skip" href="#content">Lewati ke konten</a>
 <div class="ashell">
@@ -42,6 +46,24 @@
             <form method="POST" action="{{ route('logout') }}">@csrf<button><x-icon name="logout" :size="18" /> Keluar</button></form>
         </div>
     </aside>
+    <script>
+    /* Posisi scroll menu samping diingat antar halaman, jadi tidak balik ke atas saat pindah menu. */
+    (function () {
+        var a = document.getElementById('aside'); if (!a) return;
+        var K = 'clover_admin_aside';
+        try {
+            var v = sessionStorage.getItem(K);
+            if (v !== null) a.scrollTop = parseInt(v, 10) || 0;
+            var on = a.querySelector('nav a.on');
+            if (on && (v === null || on.offsetTop < a.scrollTop || on.offsetTop + on.offsetHeight > a.scrollTop + a.clientHeight)) {
+                a.scrollTop = Math.max(0, on.offsetTop - (a.clientHeight - on.offsetHeight) / 2);
+            }
+        } catch (e) {}
+        function save() { try { sessionStorage.setItem(K, a.scrollTop); } catch (e) {} }
+        a.addEventListener('scroll', save, { passive: true });
+        window.addEventListener('pagehide', save);
+    })();
+    </script>
     <div class="amain">
         <div class="atop">
             <button type="button" class="icon-btn aburger" data-aside aria-label="Buka menu admin" aria-expanded="false"><x-icon name="menu" /></button>

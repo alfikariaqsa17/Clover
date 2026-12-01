@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BlockedDate;
 use App\Models\Booking;
+use App\Models\BookingLog;
 use App\Models\Service;
 use App\Support\Msg;
 use App\Support\Notify;
@@ -90,6 +91,8 @@ class ServiceController extends Controller
             return back()->withInput()->withErrors(['time' => $e->getMessage()]);
         }
 
+        BookingLog::record($booking, 'dibuat', 'customer', $r->user()->name, null, $booking->status,
+            $booking->service_name . ' · ' . $booking->date->format('d-m-Y') . ' ' . $booking->time . ' · ' . $booking->area . ' m²');
         Notify::to($r->user()->id, 'booking', 'Pemesanan ' . $booking->code . ' diterima',
             'Menunggu konfirmasi tim Clover.', route('booking.done', $booking));
 
@@ -176,6 +179,8 @@ class ServiceController extends Controller
 
         $booking->refresh();
         $when = $booking->date->translatedFormat('l, j F Y') . ' · ' . $booking->time;
+        BookingLog::record($booking, 'jadwal_ulang', 'customer', $r->user()->name, null, $booking->status,
+            'Dari ' . $booking->previous_date?->format('d-m-Y') . ' ' . $booking->previous_time . ' ke ' . $booking->date->format('d-m-Y') . ' ' . $booking->time);
         Notify::to($booking->user_id, 'booking', 'Jadwal ' . $booking->code . ' diubah', 'Jadwal baru: ' . $when . '. Menunggu konfirmasi tim.', route('booking.done', $booking));
         SafeMail::notice($r->user(), 'Jadwal jasa ' . $booking->code . ' diubah', 'Jadwal berhasil diubah',
             ['Pemesanan ' . $booking->code . ' (' . $booking->service_name . ') dijadwalkan ulang ke ' . $when . '.', 'Tim Clover akan mengonfirmasi jadwal baru ini lewat WhatsApp.'],
@@ -198,6 +203,7 @@ class ServiceController extends Controller
         });
 
         $booking->refresh();
+        BookingLog::record($booking, 'dibatalkan', 'customer', $r->user()->name, null, 'Dibatalkan', $booking->cancel_reason ? 'Alasan: ' . $booking->cancel_reason : null);
         Notify::to($booking->user_id, 'booking', 'Pemesanan ' . $booking->code . ' dibatalkan', null, route('booking.done', $booking));
         SafeMail::notice($r->user(), 'Pemesanan jasa ' . $booking->code . ' dibatalkan', 'Pemesanan dibatalkan',
             ['Pemesanan ' . $booking->code . ' (' . $booking->service_name . ') pada ' . $booking->date->translatedFormat('j F Y') . ' telah dibatalkan sesuai permintaan Anda.', 'Anda dapat memesan lagi kapan saja.'],

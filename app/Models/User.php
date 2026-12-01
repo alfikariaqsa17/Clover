@@ -28,6 +28,11 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function couponUsages()
+    {
+        return $this->hasMany(CouponUsage::class);
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class);

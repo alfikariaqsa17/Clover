@@ -67,3 +67,111 @@
   .nav-pill .pill-search, .nav-pill .pill-search + .pill-sep { display: none; }
   .pill-btn { width: 40px; height: 40px; }
 }
+
+/* ==========================================================================
+   PERBAIKAN TAMPILAN HP — semua aturan di bawah HANYA aktif di layar kecil
+   (max-width). Tampilan desktop tidak berubah sama sekali.
+   ========================================================================== */
+@media (max-width: 900px) {
+  /* Grid yang ditulis inline (checkout, keranjang, kontak, layanan) mengalahkan CSS biasa,
+     jadi di HP harus dipaksa 1 kolom supaya tidak terjepit 2 kolom. */
+  .grid[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; gap: 20px !important; }
+  .grid > *, .account > *, .pd > *, .catalog > *, .hero-grid > * { min-width: 0; }
+  /* panel ringkasan yang "menempel" tidak cocok saat sudah ditumpuk di HP */
+  [style*="position:sticky"] { position: static !important; }
+  .page-head { padding-top: 24px; }
+  .breadcrumb { padding-top: 18px; }
+  .footer { padding: 56px 0 24px; margin-top: 24px; }
+  .footer-bottom { margin-top: 32px; }
+  .pd-price { font-size: 1.9rem; }
+}
+@media (max-width: 820px) {
+  .grid.g-2[style*="gap:56px"] { grid-template-columns: minmax(0, 1fr); gap: 28px !important; }
+}
+@supports (height: 100dvh) {
+  @media (max-width: 900px) { .menu { max-height: calc(100dvh - var(--nav-h) - 24px); } }
+}
+
+@media (max-width: 640px) {
+  /* katalog & wishlist: grid inline 3 kolom → 2 kolom seperti aturan responsif lain */
+  .product-grid[style*="repeat(3"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+  .container { width: min(1240px, 100% - 28px); }
+  .section { padding: 48px 0; }
+  .page-head h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.6rem; }
+  .btn-lg { padding: 0 22px; }
+
+  /* Form: font 16px mencegah iPhone otomatis zoom saat mengetik */
+  .field input:not([type=checkbox]):not([type=radio]):not([type=file]), .field select, .field textarea,
+  .input, .qty input, select[data-auto], input[type=search] { font-size: 16px; }
+
+  /* Toolbar katalog (jumlah produk + urutkan) */
+  .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .toolbar .field { width: 100%; }
+  .toolbar form { flex: 1; } .toolbar select { width: 100%; }
+
+  /* Opsi pengiriman / pembayaran di checkout */
+  label.row-card { padding: 14px; gap: 12px; }
+  label.row-card > span { min-width: 0; overflow-wrap: anywhere; }
+  label.row-card input[type=radio] { flex: none; width: 20px; height: 20px; }
+  label.row-card > b { flex: none; text-align: right; font-size: .9rem; white-space: nowrap; }
+
+  /* Baris keranjang */
+  .row-card[style*="nowrap"] { gap: 12px; padding: 12px; }
+  .row-card[style*="nowrap"] [style*="width:84px"] { width: 64px !important; }
+  .row-card[style*="nowrap"] [style*="width:120px"] { width: 88px !important; }
+  .row-card[style*="nowrap"] [style*="text-align:right"] { font-size: .92rem; }
+  .qty-mini button { width: 34px; height: 34px; }
+
+  /* Menu akun jadi satu baris yang bisa digeser, tidak memenuhi layar */
+  .sidenav { display: flex; overflow-x: auto; gap: 6px; padding: 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .sidenav::-webkit-scrollbar { display: none; }
+  .sidenav a { flex: none; white-space: nowrap; scroll-snap-align: start; padding: 10px 14px; }
+  .account { gap: 20px; padding-bottom: 56px; }
+
+  /* Tabel detail & label panjang tidak boleh melebar keluar layar */
+  .table-simple td, .table-simple th { overflow-wrap: anywhere; }
+  .table-simple td:first-child { width: 40%; padding-right: 10px; }
+  .timeline .t { overflow-wrap: anywhere; padding: 0 2px; }
+  .status { white-space: normal; }
+
+  /* Kalender perawatan */
+  .cal { border-spacing: 3px; }
+  .cal th { font-size: .68rem; padding: 3px 0; }
+  .cal td { height: 60px; padding: 4px; border-radius: 10px; font-size: .6rem; }
+  .cal .d { font-size: .74rem; margin-bottom: 2px; }
+  .cal .ev { font-size: .58rem; padding: 1px 4px; margin-top: 2px; }
+  b[style*="min-width:150px"] { min-width: 0 !important; flex: 1; }
+
+  /* Promo, CTA, newsletter, kartu */
+  .promo { padding: 26px 22px; min-height: 220px; } .promo h3 { font-size: 1.35rem; }
+  .cta { padding: 40px 20px; }
+  .quote { padding: 22px; }
+  .hero-stats b { font-size: 1.6rem; }
+  .pd-thumbs button { width: 64px; height: 64px; border-radius: 12px; }
+  .pd-thumbs { gap: 8px; }
+  .auth { margin: 16px auto; }
+  .auth-side .in { padding: 24px; } .auth-side h2 { font-size: 1.5rem; }
+
+  /* Tombol melayang, notifikasi toast, keranjang samping, dialog */
+  .fab-wrap { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+  .fab { width: 48px; height: 48px; }
+  .toasts { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 28px); }
+  .toast { padding: 12px 14px; font-size: .88rem; }
+  .drawer { top: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); border-radius: 22px; }
+  .modal { padding: 12px; }
+  .modal-box { padding: 22px 18px; max-height: calc(100vh - 24px); border-radius: 22px; }
+  .pgn { gap: 8px; }
+}
+@supports (height: 100dvh) {
+  @media (max-width: 640px) { .modal-box { max-height: calc(100dvh - 24px); } }
+}
+
+@media (max-width: 420px) {
+  /* kode OTP 6 digit harus muat di layar sempit */
+  .otp-input { font-size: 1.45rem !important; letter-spacing: .3em !important; text-indent: .3em !important; }
+  .panel { padding: 18px; }
+  .row-card { padding: 12px 14px; }
+  .nav-inner { gap: 10px; }
+  .logo { font-size: 1.4rem; }
+}
